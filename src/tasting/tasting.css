@@ -127,6 +127,30 @@
   padding: 10px 16px; border-radius: 10px; z-index: 80; max-width: calc(100vw - 32px); box-shadow: var(--shadow);
 }
 
+/* Közös eredmény */
+.tz-send { margin-top: 16px; }
+.tz-send .tz-share { grid-template-columns: 200px minmax(0, 1fr); }
+.tz-reveal-form.left { justify-content: flex-start; }
+.tz-name-input { width: 220px; }
+.tz-link-btn { background: none; border: 0; padding: 0; color: var(--accent-text); cursor: pointer; text-decoration: underline; font-size: inherit; }
+.tz-paste { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; margin: 10px 0 4px; }
+.tz-paste textarea { resize: vertical; font-size: 12px; }
+.tz-chip-x { background: none; border: 0; color: inherit; cursor: pointer; padding: 0 0 0 6px; font-size: 11px; opacity: .7; }
+.tz-chip-x:hover { opacity: 1; }
+.tz-self { display: inline-flex; align-items: center; gap: 6px; cursor: default; }
+.tz-self input[type='checkbox'] { margin: 0; accent-color: var(--accent); }
+.tz-self-name { background: transparent; border: 0; border-bottom: 1px dashed currentColor; width: 9ch; padding: 0; color: inherit; font-size: inherit; outline: none; }
+.tz-empty { text-align: center; }
+.tz-highlights { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.tz-hl { display: flex; flex-direction: column; gap: 2px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; box-shadow: var(--shadow); min-width: 0; }
+.tz-hl > span { font-size: 26px; line-height: 1.1; }
+.tz-hl small { color: var(--muted); text-transform: uppercase; letter-spacing: .5px; font-size: 11px; font-weight: 600; }
+.tz-hl strong { font-family: var(--display); font-size: 17px; overflow-wrap: anywhere; }
+.tz-hl em { font-style: normal; color: var(--text-2); font-size: 12px; }
+.tz-matrix th.num-col { max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+.tz-heat { display: inline-block; min-width: 44px; padding: 2px 6px; border-radius: 6px; background: color-mix(in srgb, var(--accent) calc(var(--h) * 55%), transparent); }
+.tz-agree td { font-weight: 600; color: var(--text-2); border-bottom: 0; }
+
 /* Mobil */
 @media (max-width: 900px) {
   .tz-setup, .tz-grid { grid-template-columns: 1fr; }
@@ -138,7 +162,11 @@
   .tz-verdict { min-height: 48px; padding: 12px; }
   .tz-versus { grid-template-columns: 1fr; }
   .tz-vs { justify-self: center; }
-  .tz-share { grid-template-columns: 1fr; }
+  .tz-share, .tz-send .tz-share { grid-template-columns: 1fr; }
+  .tz-paste { grid-template-columns: 1fr; }
+  .tz-highlights { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tz-hl { padding: 10px 12px; }
+  .tz-hl strong { font-size: 15px; }
   .tz-qr { max-width: 260px; margin: 0 auto; }
   .tz-name.big { font-size: 21px; }
   .tz-tier-card { flex: 1 1 100%; min-width: 0; }

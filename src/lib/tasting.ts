@@ -87,6 +87,7 @@ export const DEFAULT_BEERS = [
   'Guinness Draught',
 ];
 
+/** A sorrend az eredménylinkek része (bitmaszk) – csak a végére szabad újat felvenni! */
 export const FLAVOR_TAGS = [
   'keserű', 'banános', 'kukoricás', 'citromos', 'édeskés', 'üres/vizes', 'malátás', 'kenyeres', 'karamelles',
   'pörkölt/kávés', 'gyümölcsös', 'virágos', 'fűszeres', 'gyantás', 'savanykás', 'fémes', 'szénsavas', 'krémes',
@@ -136,6 +137,19 @@ export interface Saved {
   progress: Progress;
   history: Progress[];
   revealed: boolean;
+  /** a szervezőnél: a résztvevőktől beérkezett eredmények */
+  results?: Result[];
+}
+
+/** Egy résztvevő eredménye (mintaindex szerinti tömbök) */
+export interface Result {
+  name: string;
+  rank: number[];
+  /** 0–10, egy tizedesre kerekítve */
+  score: number[];
+  /** íz-címkék bitmaszkja (FLAVOR_TAGS indexei) */
+  tags: number[];
+  receivedAt: number;
 }
 
 export const sampleCount = (t: Tasting) => t.animals.length;
@@ -145,6 +159,22 @@ export const animalOf = (t: Tasting, i: number) => ANIMALS[t.animals[i]] ?? { em
 
 const KEY = 'sorlabor.tasting.v1';
 const BEERS_KEY = 'sorlabor.tasting.beers.v1';
+const NAME_KEY = 'sorlabor.tasting.name.v1';
+
+export function loadName(): string {
+  try {
+    return localStorage.getItem(NAME_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+export function storeName(n: string) {
+  try {
+    localStorage.setItem(NAME_KEY, n);
+  } catch {
+    /* tárhely nem elérhető */
+  }
+}
 
 export function loadSaved(): Saved | null {
   try {
@@ -397,6 +427,14 @@ const PRIOR_W = 0.15;
 export type Tier = 'S' | 'A' | 'B' | 'C' | 'D';
 export const TIERS: Tier[] = ['S', 'A', 'B', 'C', 'D'];
 
+/** S–D sáv a mezőny saját skáláján; ha mindenki nagyon közel van, mind B */
+export function tierFor(s: number, min: number, max: number): Tier {
+  const span = max - min;
+  if (span < 0.5) return 'B';
+  const t = (s - min) / span;
+  return t >= 0.85 ? 'S' : t >= 0.62 ? 'A' : t >= 0.38 ? 'B' : t >= 0.15 ? 'C' : 'D';
+}
+
 export interface Scored {
   idx: number;
   rank: number;
@@ -444,14 +482,7 @@ export function computeScores(groups: number[][], cmps: Cmp[]): Scored[] {
   const down = Math.max(0, ...delta.map((d) => -d));
   const f = Math.min(1, up > 0 ? 5 / up : 1, down > 0 ? 5 / down : 1);
   const score = delta.map((d) => 5 + d * f);
-  const max = score[0];
-  const min = score[G - 1];
-  const span = max - min;
-  const tierOf = (s: number): Tier => {
-    if (span < 0.5) return 'B';
-    const t = (s - min) / span;
-    return t >= 0.85 ? 'S' : t >= 0.62 ? 'A' : t >= 0.38 ? 'B' : t >= 0.15 ? 'C' : 'D';
-  };
+  const tierOf = (s: number) => tierFor(s, score[G - 1], score[0]);
 
   const out: Scored[] = [];
   let rank = 1;
@@ -460,4 +491,187 @@ export function computeScores(groups: number[][], cmps: Cmp[]): Scored[] {
     rank += g.length;
   });
   return out;
+}
+
+// ---------- Közös eredmény ----------
+// Eredménylink: [verzió 1][kóstoló id 6][minták száma 1][névhossz 1][név UTF-8][mintánként: hely 1, pont×10 1, címkék 3]
+
+const R1 = 1;
+
+export function resultFromProgress(name: string, p: Progress, n: number): Result {
+  const rank = new Array(n).fill(n);
+  const score = new Array(n).fill(0);
+  for (const s of computeScores(p.groups, p.cmps)) {
+    rank[s.idx] = s.rank;
+    score[s.idx] = Math.round(s.score * 10) / 10;
+  }
+  const tags = Array.from({ length: n }, (_, i) =>
+    (p.notes[i]?.tags ?? []).reduce((m, g) => {
+      const k = FLAVOR_TAGS.indexOf(g);
+      return k >= 0 && k < 24 ? m | (1 << k) : m;
+    }, 0),
+  );
+  return { name, rank, score, tags, receivedAt: Date.now() };
+}
+
+export const tagsOf = (mask: number) => FLAVOR_TAGS.filter((_, k) => mask & (1 << k));
+
+export function encodeResult(tastingId: string, r: Result): string {
+  let nm = r.name.trim() || 'Névtelen';
+  while (enc.encode(nm).length > 60) nm = nm.slice(0, -1);
+  const name = enc.encode(nm);
+  const n = r.rank.length;
+  const out = new Uint8Array(1 + 6 + 1 + 1 + name.length + n * 5);
+  let o = 0;
+  out[o++] = R1;
+  out.set(unb64u(tastingId), o);
+  o += 6;
+  out[o++] = n;
+  out[o++] = name.length;
+  out.set(name, o);
+  o += name.length;
+  for (let i = 0; i < n; i++) {
+    out[o++] = Math.min(255, r.rank[i]);
+    out[o++] = Math.max(0, Math.min(100, Math.round(r.score[i] * 10)));
+    out[o++] = r.tags[i] & 0xff;
+    out[o++] = (r.tags[i] >> 8) & 0xff;
+    out[o++] = (r.tags[i] >> 16) & 0xff;
+  }
+  return b64u(out);
+}
+
+export function decodeResult(s: string): { tastingId: string; result: Result } | null {
+  try {
+    const b = unb64u(s);
+    if (b[0] !== R1 || b.length < 9) return null;
+    const tastingId = b64u(b.slice(1, 7));
+    const n = b[7];
+    const len = b[8];
+    let o = 9;
+    if (n < MIN_BEERS || n > MAX_BEERS || b.length !== o + len + n * 5) return null;
+    const name = dec.decode(b.slice(o, o + len)).trim() || 'Névtelen';
+    o += len;
+    const rank: number[] = [], score: number[] = [], tags: number[] = [];
+    for (let i = 0; i < n; i++) {
+      rank.push(b[o]);
+      score.push(b[o + 1] / 10);
+      tags.push(b[o + 2] | (b[o + 3] << 8) | (b[o + 4] << 16));
+      o += 5;
+    }
+    if (rank.some((x) => x < 1 || x > n) || score.some((x) => x > 10)) return null;
+    return { tastingId, result: { name, rank, score, tags, receivedAt: Date.now() } };
+  } catch {
+    return null;
+  }
+}
+
+export const resultLink = (tastingId: string, r: Result) => `${baseUrl()}#/kostolo/r/${encodeResult(tastingId, r)}`;
+
+/** Az összes eredménylink kigyűjtése egy beillesztett szövegből */
+export const findResultPayloads = (text: string) =>
+  Array.from(text.matchAll(/#\/kostolo\/r\/([A-Za-z0-9_-]+)/g), (m) => m[1]);
+
+/** Eredmény felvétele a listába; azonos név (kis/nagybetű nélkül) esetén felülírja. */
+export function addResult(list: Result[], r: Result): { list: Result[]; replaced: boolean } {
+  const key = r.name.trim().toLowerCase();
+  const replaced = list.some((x) => x.name.trim().toLowerCase() === key);
+  return { list: [...list.filter((x) => x.name.trim().toLowerCase() !== key), r], replaced };
+}
+
+export interface GroupRow {
+  idx: number;
+  avg: number;
+  sd: number;
+  min: number;
+  max: number;
+  avgRank: number;
+  /** hányan tették az első helyre (holtversenyt is beleértve) */
+  firsts: number;
+  tier: Tier;
+  /** leggyakoribb íz-címkék, darabszámmal */
+  topTags: { tag: string; n: number }[];
+  /** csoportos helyezés (azonos átlagnál holtverseny) */
+  place: number;
+}
+
+export interface Group {
+  rows: GroupRow[];
+  /** a két leghasonlóbb ízlésű résztvevő */
+  twins: { a: string; b: string; r: number } | null;
+  /** az ízlések legnagyobb ellentéte */
+  opposites: { a: string; b: string; r: number } | null;
+  /** résztvevőnként: egyezés a többiek átlagával (−1…1) */
+  agreement: { name: string; r: number | null }[];
+}
+
+function pearson(x: number[], y: number[]): number | null {
+  const n = x.length;
+  const mx = x.reduce((a, b) => a + b, 0) / n;
+  const my = y.reduce((a, b) => a + b, 0) / n;
+  let sxy = 0, sxx = 0, syy = 0;
+  for (let i = 0; i < n; i++) {
+    sxy += (x[i] - mx) * (y[i] - my);
+    sxx += (x[i] - mx) ** 2;
+    syy += (y[i] - my) ** 2;
+  }
+  return sxx < 1e-9 || syy < 1e-9 ? null : sxy / Math.sqrt(sxx * syy);
+}
+
+/**
+ * Közös átlaghoz mindenki pontjait a saját átlagára igazítjuk (eltolás 5,0-ra): az 1. minta mindenkinél
+ * fix 5,0-s bázis, enélkül a közös eredményben mindig pontosan 5,0 lenne, nulla szórással.
+ */
+export const centered = (score: number[]) => {
+  const m = score.reduce((a, b) => a + b, 0) / score.length;
+  return score.map((s) => Math.max(0, Math.min(10, s - m + 5)));
+};
+
+export function aggregate(results: Result[], n: number): Group {
+  const R = results.length;
+  const adj = results.map((r) => centered(r.score));
+  const rows: GroupRow[] = Array.from({ length: n }, (_, idx) => {
+    const sc = adj.map((a) => a[idx]);
+    const avg = R ? sc.reduce((a, b) => a + b, 0) / R : 0;
+    const sd = R ? Math.sqrt(sc.reduce((a, b) => a + (b - avg) ** 2, 0) / R) : 0;
+    const counts = new Map<string, number>();
+    results.forEach((r) => tagsOf(r.tags[idx]).forEach((g) => counts.set(g, (counts.get(g) ?? 0) + 1)));
+    return {
+      idx, avg, sd,
+      min: R ? Math.min(...sc) : 0,
+      max: R ? Math.max(...sc) : 0,
+      avgRank: R ? results.reduce((a, r) => a + r.rank[idx], 0) / R : 0,
+      firsts: results.filter((r) => r.rank[idx] === 1).length,
+      tier: 'B' as Tier,
+      topTags: Array.from(counts, ([tag, c]) => ({ tag, n: c })).sort((a, b) => b.n - a.n).slice(0, 3),
+      place: 0,
+    };
+  });
+  rows.sort((a, b) => b.avg - a.avg || a.avgRank - b.avgRank);
+  const max = rows[0]?.avg ?? 0;
+  const min = rows[rows.length - 1]?.avg ?? 0;
+  rows.forEach((r, i) => {
+    r.tier = tierFor(r.avg, min, max);
+    const prev = rows[i - 1];
+    r.place = prev && Math.abs(prev.avg - r.avg) < 0.05 && Math.abs(prev.avgRank - r.avgRank) < 1e-9 ? prev.place : i + 1;
+  });
+
+  let twins: Group['twins'] = null;
+  let opposites: Group['opposites'] = null;
+  for (let a = 0; a < R; a++)
+    for (let b = a + 1; b < R; b++) {
+      const r = pearson(results[a].score, results[b].score);
+      if (r === null) continue;
+      if (!twins || r > twins.r) twins = { a: results[a].name, b: results[b].name, r };
+      if (!opposites || r < opposites.r) opposites = { a: results[a].name, b: results[b].name, r };
+    }
+  if (R < 3) opposites = null;
+
+  const agreement = results.map((r, k) => {
+    if (R < 2) return { name: r.name, r: null };
+    const others = Array.from({ length: n }, (_, i) =>
+      results.reduce((s, x, j) => (j === k ? s : s + x.score[i]), 0) / (R - 1),
+    );
+    return { name: r.name, r: pearson(r.score, others) };
+  });
+  return { rows, twins, opposites, agreement };
 }

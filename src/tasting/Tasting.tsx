@@ -9,7 +9,8 @@ import {
   animalOf, answer, computeScores, createTasting, decodeTasting, decryptBeers, finishNote, formatCode,
   inviteLink, isDone, loadDraftBeers, loadSaved, newProgress, normCode, opponentOf, questionsLeft, revealLink,
   sampleCount, setNote, storeDraftBeers, storeSaved,
-  type Note, type Progress, type Saved, type Tasting as TastingT, type Tier, type Verdict,
+  addResult, aggregate, decodeResult, findResultPayloads, loadName, resultFromProgress, resultLink, storeName, tagsOf,
+  type Note, type Progress, type Result, type Saved, type Tasting as TastingT, type Tier, type Verdict,
 } from '../lib/tasting';
 
 // ---------- Segédek ----------
@@ -399,6 +400,7 @@ function DoneStep({ tz, onReveal }: { tz: TastingT; onReveal: (code: string) => 
           <p>{t('Ha mindenki végzett, mondd be a feloldó kódot – a résztvevők ezzel lepleznek le:')}</p>
           <div className="tz-code-box big"><strong>{formatCode(tz.code ?? '')}</strong></div>
           <button className="btn primary big-btn" onClick={() => void onReveal(tz.code ?? '')}>🎉 {t('Leleplezés')}</button>
+          <p className="muted small">{t('A résztvevők a végén egy eredménylinket / QR-kódot küldenek neked – ezekből lesz a „👥 Közös eredmény”.')}</p>
         </>
       ) : (
         <>
@@ -485,6 +487,242 @@ function Reveal({ tz, p }: { tz: TastingT; p: Progress }) {
   );
 }
 
+// ---------- Közös eredmény: küldés (résztvevő) ----------
+
+function SendResult({ tz, p, toast }: { tz: TastingT; p: Progress; toast: (s: string) => void }) {
+  const [name, setName] = useState(loadName);
+  const [ready, setReady] = useState(() => !!loadName().trim());
+  const link = useMemo(() => resultLink(tz.id, resultFromProgress(name.trim(), p, sampleCount(tz))), [tz, p, name]);
+  const canShare = typeof navigator.share === 'function';
+  const confirmName = () => {
+    if (!name.trim()) return;
+    storeName(name.trim());
+    setReady(true);
+  };
+  return (
+    <section className="card tz-send">
+      <h2>📨 {t('Küldd el az eredményed a szervezőnek')}</h2>
+      {!ready ? (
+        <form className="tz-reveal-form left" onSubmit={(e) => { e.preventDefault(); confirmName(); }}>
+          <input className="input tz-name-input" value={name} maxLength={30} placeholder={t('A neved, pl. Peti')} aria-label={t('A neved')} onChange={(e) => setName(e.target.value)} />
+          <button className="btn primary" disabled={!name.trim()}>{t('Tovább →')}</button>
+        </form>
+      ) : (
+        <div className="tz-share">
+          <QrCode text={link} />
+          <div className="tz-share-side">
+            <p>{t('A szervező olvassa be a QR-kódot, vagy küldd el neki a linket – így bekerülsz a közös eredménybe. Valódi sörnév nincs benne.')}</p>
+            <input className="input tz-link" readOnly value={link} onFocus={(e) => e.target.select()} aria-label={t('Eredménylink')} />
+            <div className="tz-row">
+              {canShare && <button className="btn primary" onClick={() => void navigator.share({ title: tz.title, text: t('{name} eredménye – {title}', { name: name.trim(), title: tz.title }), url: link }).catch(() => undefined)}>📤 {t('Küldés')}</button>}
+              <button className={`btn ${canShare ? '' : 'primary'}`} onClick={async () => toast((await copyText(link)) ? t('Eredménylink másolva ✓') : t('Nem sikerült másolni – jelöld ki és másold kézzel.'))}>📋 {t('Link másolása')}</button>
+            </div>
+            <p className="muted small">{t('Név: {name}', { name: name.trim() })} · <button className="tz-link-btn" onClick={() => setReady(false)}>{t('módosítás')}</button></p>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+// ---------- Közös eredmény: összesítés (szervező) ----------
+
+const pct = (r: number) => `${Math.round(r * 100)}%`;
+
+function GroupView({ saved, onChange, toast }: { saved: Saved; onChange: (s: Saved) => void; toast: (s: string) => void }) {
+  const tz = saved.tasting;
+  const n = sampleCount(tz);
+  const hostDone = isDone(saved.progress, n);
+  const [paste, setPaste] = useState('');
+  const [hostName, setHostName] = useState(() => loadName() || t('Szervező'));
+  const [includeSelf, setIncludeSelf] = useState(true);
+  const [showNames, setShowNames] = useState(saved.revealed || saved.progress.cur === 0);
+  const received = saved.results ?? [];
+
+  const all: Result[] = useMemo(() => {
+    const own = hostDone && includeSelf ? [resultFromProgress(hostName.trim() || t('Szervező'), saved.progress, n)] : [];
+    return [...own, ...received];
+  }, [hostDone, includeSelf, hostName, saved.progress, received, n]);
+  const g = useMemo(() => aggregate(all, n), [all, n]);
+
+  const name = (i: number) => (showNames && tz.beers ? tz.beers[i] : label(tz, i));
+  const code = (i: number) => `#${i + 1} ${animalOf(tz, i).emoji} ${animalOf(tz, i).name}`;
+
+  const addPasted = () => {
+    let list = received;
+    let added = 0, updated = 0, bad = 0;
+    for (const pl of findResultPayloads(paste)) {
+      const d = decodeResult(pl);
+      if (!d || d.tastingId !== tz.id || d.result.rank.length !== n) { bad++; continue; }
+      const res = addResult(list, d.result);
+      list = res.list;
+      if (res.replaced) updated++;
+      else added++;
+    }
+    if (added + updated) onChange({ ...saved, results: list });
+    setPaste('');
+    const parts = [
+      added ? t('{n} új eredmény', { n: added }) : '',
+      updated ? t('{n} frissítve', { n: updated }) : '',
+      bad ? t('{n} hibás vagy másik kóstolóé', { n: bad }) : '',
+    ].filter(Boolean);
+    toast(added + updated ? `${parts.join(' · ')} ✓` : t('Nem találtam ehhez a kóstolóhoz tartozó eredménylinket.'));
+  };
+  const remove = (r: Result) => {
+    if (confirm(t('Törlöd {name} eredményét?', { name: r.name }))) onChange({ ...saved, results: received.filter((x) => x !== r) });
+  };
+  const toggleNames = () => {
+    if (!showNames && !saved.revealed && saved.progress.cur > 0 && !confirm(t('A valódi sörnevek megjelennek – ha még kóstolsz, ez elrontja a vaktesztet. Mutassam?'))) return;
+    setShowNames(!showNames);
+  };
+
+  const rows = g.rows;
+  const R = all.length;
+  const divisive = R >= 2 ? [...rows].sort((a, b) => b.sd - a.sd)[0] : null;
+
+  return (
+    <div className="tz-reveal">
+      <section className="card">
+        <div className="card-head">
+          <h2>👥 {t('Közös eredmény')} <span className="count">{R}</span></h2>
+          <button className="btn sm" onClick={toggleNames}>{showNames ? `🙈 ${t('Kódnevek')}` : `👀 ${t('Valódi nevek')}`}</button>
+        </div>
+        <p className="muted">{t('A résztvevők a kóstolás végén kapnak egy eredménylinket / QR-kódot. Nyisd meg ezen az eszközön (vagy olvasd be a kamerával), vagy másold be ide – akár többet egyszerre.')}</p>
+        <div className="tz-paste">
+          <textarea className="input" rows={2} value={paste} placeholder={t('Eredménylinkek beillesztése…')} aria-label={t('Eredménylinkek beillesztése')} onChange={(e) => setPaste(e.target.value)} />
+          <button className="btn primary" disabled={!paste.trim()} onClick={addPasted}>＋ {t('Hozzáadás')}</button>
+        </div>
+        <div className="chips">
+          {hostDone && (
+            <label className={`chip ${includeSelf ? 'active' : ''} tz-self`}>
+              <input type="checkbox" checked={includeSelf} onChange={(e) => setIncludeSelf(e.target.checked)} />
+              <input className="tz-self-name" value={hostName} maxLength={30} aria-label={t('A neved')} onChange={(e) => { setHostName(e.target.value); storeName(e.target.value.trim()); }} />
+              <span>({t('te')})</span>
+            </label>
+          )}
+          {received.map((r) => (
+            <span key={r.name} className="chip active">
+              {r.name}
+              <button className="tz-chip-x" aria-label={t('Törlés')} onClick={() => remove(r)}>✕</button>
+            </span>
+          ))}
+        </div>
+        {!hostDone && <p className="muted small">{t('Ha te is kóstolsz, a saját eredményed a kóstolás végén automatikusan bekerül.')}</p>}
+      </section>
+
+      {R === 0 ? (
+        <section className="card tz-empty"><p className="muted">{t('Még nincs beérkezett eredmény.')}</p></section>
+      ) : (
+        <>
+          <div className="tz-highlights">
+            <div className="tz-hl"><span>🏆</span><small>{t('Közönségkedvenc')}</small><strong>{name(rows[0].idx)}</strong><em>{fmtScore(rows[0].avg)} {t('pont átlag')}</em></div>
+            <div className="tz-hl"><span>😬</span><small>{t('Utolsó hely')}</small><strong>{name(rows[rows.length - 1].idx)}</strong><em>{fmtScore(rows[rows.length - 1].avg)} {t('pont átlag')}</em></div>
+            {divisive && divisive.sd >= 0.5 && <div className="tz-hl"><span>🔥</span><small>{t('Legmegosztóbb')}</small><strong>{name(divisive.idx)}</strong><em>{fmtScore(divisive.min)}–{fmtScore(divisive.max)} {t('pont')}</em></div>}
+            {g.twins && <div className="tz-hl"><span>👯</span><small>{t('Ízlés-ikrek')}</small><strong>{g.twins.a} & {g.twins.b}</strong><em>{pct(g.twins.r)} {t('egyezés')}</em></div>}
+            {g.opposites && g.opposites.r < 0.3 && <div className="tz-hl"><span>⚡</span><small>{t('Ellentétes ízlés')}</small><strong>{g.opposites.a} & {g.opposites.b}</strong><em>{pct(g.opposites.r)} {t('egyezés')}</em></div>}
+          </div>
+
+          <section className="card">
+            <h2>🏆 {t('Közös tier list')}</h2>
+            <div className="tz-tiers">
+              {TIERS.map((tier) => {
+                const list = rows.filter((r) => r.tier === tier);
+                return (
+                  <div key={tier} className={`tz-tier tier-${tier}`}>
+                    <div className="tz-tier-label">{tier}</div>
+                    <div className="tz-tier-cards">
+                      {list.length === 0 && <span className="muted small">—</span>}
+                      {list.map((r) => (
+                        <div key={r.idx} className="tz-tier-card">
+                          <div className="tz-real big">{name(r.idx)}</div>
+                          <div className="tz-tier-meta">
+                            {showNames ? <SampleName tz={tz} i={r.idx} /> : <span className="muted">{r.firsts > 0 ? `🥇 × ${r.firsts}` : ''}</span>}
+                            <span className="tz-score">{fmtScore(r.avg)}{R > 1 && <small className="muted"> ±{fmtScore(r.sd)}</small>}</span>
+                          </div>
+                          {r.topTags.length > 0 && <div className="tz-note">{r.topTags.map((x) => <span key={x.tag} className="tz-tag">{x.tag}{x.n > 1 ? ` ×${x.n}` : ''}</span>)}</div>}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="card">
+            <h2>🔢 {t('Közös ranglista')}</h2>
+            <div className="tz-table-wrap">
+              <table className="tz-table">
+                <thead>
+                  <tr>
+                    <th>{t('Hely')}</th><th>{t('Sör')}</th>{showNames && <th>{t('Kódnév')}</th>}
+                    <th className="num-col">{t('Átlag')}</th><th className="num-col">{t('Szórás')}</th><th className="num-col">{t('Min–max')}</th>
+                    <th className="num-col">{t('Átl. hely')}</th><th className="num-col">🥇</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.idx}>
+                      <td>{r.place}.</td>
+                      <td><strong>{name(r.idx)}</strong></td>
+                      {showNames && <td className="nowrap">{code(r.idx)}</td>}
+                      <td className="num-col"><span className={`tz-pill tier-${r.tier}`}>{r.tier}</span> {fmtScore(r.avg)}</td>
+                      <td className="num-col">{fmtScore(r.sd)}</td>
+                      <td className="num-col">{fmtScore(r.min)}–{fmtScore(r.max)}</td>
+                      <td className="num-col">{r.avgRank.toLocaleString('hu-HU', { maximumFractionDigits: 1 })}</td>
+                      <td className="num-col">{r.firsts || ''}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="card">
+            <h2>🧮 {t('Ki mit adott?')}</h2>
+            <div className="tz-table-wrap">
+              <table className="tz-table tz-matrix">
+                <thead>
+                  <tr>
+                    <th>{t('Sör')}</th>
+                    {all.map((r, k) => <th key={k} className="num-col">{r.name}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.idx}>
+                      <td className="nowrap"><strong>{name(row.idx)}</strong></td>
+                      {all.map((r, k) => {
+                        const s = r.score[row.idx];
+                        return (
+                          <td key={k} className="num-col" title={tagsOf(r.tags[row.idx]).join(', ')}>
+                            <span className="tz-heat" style={{ '--h': s / 10 } as React.CSSProperties}>{r.rank[row.idx] === 1 ? '🥇 ' : ''}{fmtScore(s)}</span>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                  {R > 1 && (
+                    <tr className="tz-agree">
+                      <td>{t('Egyezés a többiekkel')}</td>
+                      {all.map((_, k) => {
+                        const a = g.agreement[k]?.r ?? null;
+                        return <td key={k} className="num-col">{a === null ? '—' : pct(a)}</td>;
+                      })}
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <p className="muted small">{t('A táblázatban mindenki saját pontjai láthatók. A közös átlaghoz a pontokat személyenként a saját átlagukhoz igazítjuk – az 1. minta mindenkinél 5,0-s bázis, így nem torzít.')}</p>
+            <p className="muted small">{t('Az egyezés azt mutatja, mennyire hasonlít valakinek a pontozása a többiek átlagához (100% = teljesen, 0% = semmi köze, negatív = épp fordítva).')}</p>
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
+
 // ---------- Fő oldal ----------
 
 export default function Tasting({ path, onHome }: { path: string; onHome: () => void }) {
@@ -492,6 +730,7 @@ export default function Tasting({ path, onHome }: { path: string; onHome: () => 
   const [saved, setSaved] = useState<Saved | null>(loadSaved);
   const [joinError, setJoinError] = useState(false);
   const [modal, setModal] = useState<null | 'share' | 'key'>(null);
+  const [view, setView] = useState<'own' | 'group'>('own');
   const [menu, setMenu] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const handled = useRef('');
@@ -514,7 +753,27 @@ export default function Tasting({ path, onHome }: { path: string; onHome: () => 
 
   // meghívó link: #/kostolo/j/<adat>[/<kód>]
   useEffect(() => {
-    if (!path.startsWith('j/') || handled.current === path) return;
+    if (handled.current === path) return;
+    if (path.startsWith('r/')) {
+      handled.current = path;
+      history.replaceState(null, '', '#/kostolo');
+      const d = decodeResult(path.slice(2).split('/')[0]);
+      const cur = loadSaved();
+      if (!d) {
+        setToast(t('Ez az eredménylink hibás vagy csonka.'));
+        return;
+      }
+      if (!cur || cur.tasting.role !== 'host' || cur.tasting.id !== d.tastingId || d.result.rank.length !== sampleCount(cur.tasting)) {
+        setToast(t('Ezt az eredménylinket a kóstoló szervezőjének kell megnyitnia, azon az eszközön, ahol a kóstolót létrehozta.'));
+        return;
+      }
+      const { list, replaced } = addResult(cur.results ?? [], d.result);
+      setSaved({ ...cur, results: list });
+      setView('group');
+      setToast(replaced ? t('{name} eredménye frissítve ✓', { name: d.result.name }) : t('{name} eredménye hozzáadva ✓', { name: d.result.name }));
+      return;
+    }
+    if (!path.startsWith('j/')) return;
     handled.current = path;
     const [, payload, rawCode] = path.split('/');
     history.replaceState(null, '', '#/kostolo');
@@ -573,6 +832,7 @@ export default function Tasting({ path, onHome }: { path: string; onHome: () => 
     setSaved(null);
     setMenu(false);
     setModal(null);
+    setView('own');
   };
   const openKey = () => {
     if (confirm(t('Figyelem: a puska megmutatja a valódi sörneveket! Ha te is kóstolsz, ez elrontja a vaktesztet. Megnézed?'))) setModal('key');
@@ -599,6 +859,11 @@ export default function Tasting({ path, onHome }: { path: string; onHome: () => 
           {tz && (
             <div className="top-actions">
               {host && <button className="btn recipes-btn" onClick={() => setModal('share')}>🔗 {t('Meghívás')}</button>}
+              {host && (
+                <button className={`btn ${view === 'group' ? 'primary' : ''}`} onClick={() => setView(view === 'group' ? 'own' : 'group')}>
+                  {view === 'group' ? `↶ ${t('Saját kóstolás')}` : `👥 ${t('Közös eredmény')}`} {view !== 'group' && <span className="count">{(saved?.results?.length ?? 0) + (done ? 1 : 0)}</span>}
+                </button>
+              )}
               {host && <button className="btn" onClick={openKey}>🕵️ {t('Szervezői puska & címkék')}</button>}
               <div className="menu" onClick={(e) => e.stopPropagation()}>
                 <button className="btn" onClick={() => setMenu(!menu)} aria-haspopup="menu" aria-expanded={menu}>⟲ {t('Új kóstoló / Reset')}</button>
@@ -621,6 +886,8 @@ export default function Tasting({ path, onHome }: { path: string; onHome: () => 
 
         {!saved || !tz || !p ? (
           <Setup onStart={start} />
+        ) : host && view === 'group' ? (
+          <GroupView saved={saved} onChange={setSaved} toast={setToast} />
         ) : p.phase === 'intro' ? (
           <section className="card tz-step tz-intro">
             <div className="tz-done-icon" aria-hidden>🍻</div>
@@ -634,7 +901,10 @@ export default function Tasting({ path, onHome }: { path: string; onHome: () => 
             <button className="btn primary big-btn" onClick={() => setSaved({ ...saved, progress: { ...p, phase: 'note' } })}>{t('Kezdjük! →')}</button>
           </section>
         ) : saved.revealed ? (
-          <Reveal tz={tz} p={p} />
+          <>
+            <Reveal tz={tz} p={p} />
+            {!host && <SendResult tz={tz} p={p} toast={setToast} />}
+          </>
         ) : (
           <>
             <div className="tz-progress" aria-label={t('Haladás')}>
@@ -643,7 +913,10 @@ export default function Tasting({ path, onHome }: { path: string; onHome: () => 
             <div className="tz-grid">
               <div className="tz-main">
                 {done ? (
-                  <DoneStep tz={tz} onReveal={reveal} />
+                  <>
+                    <DoneStep tz={tz} onReveal={reveal} />
+                    {!host && <SendResult tz={tz} p={p} toast={setToast} />}
+                  </>
                 ) : p.phase === 'note' ? (
                   <NoteStep key={`n${p.cur}`} tz={tz} p={p} onNext={(note) => push((x) => finishNote(setNote(x, note)))} />
                 ) : (
@@ -659,7 +932,7 @@ export default function Tasting({ path, onHome }: { path: string; onHome: () => 
           </>
         )}
 
-        {saved?.revealed && (
+        {saved?.revealed && view === 'own' && (
           <div className="tz-under center">
             <button className="btn" onClick={() => setSaved({ ...saved, revealed: false })}>↶ {t('Vissza a vak rangsorhoz')}</button>
             <button className="btn" onClick={newTasting}>🍻 {t('Új kóstoló')}</button>
