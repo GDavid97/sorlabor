@@ -16,6 +16,7 @@ import { STYLES } from '../src/data/styles';
 import { PRESETS } from '../src/data/presets';
 import { SOURCE_WATERS, TARGET_WATERS, EQUIPMENT_DEFAULTS } from '../src/data/water';
 import { FAMILY_LABEL } from '../src/lib/presetMeta';
+import { ANIMALS, FLAVOR_TAGS } from '../src/lib/tasting';
 
 const keys = new Set<string>();
 const walk = (d: string): string[] =>
@@ -31,7 +32,7 @@ for (const file of walk('src')) {
   const src = readFileSync(file, 'utf8');
   for (const m of src.matchAll(CALL)) keys.add(m[1].replace(/\\'/g, "'"));
   // label/hint mezők a komponensekben és a számítási modulokban definiált táblákban
-  if (/components|lib[\\/](calc|style|brewmode|water|costs)\.ts/.test(file)) {
+  if (/components|tasting|lib[\\/](calc|style|brewmode|water|costs)\.ts/.test(file)) {
     for (const m of src.matchAll(FIELD)) keys.add(m[1]);
   }
 }
@@ -49,6 +50,9 @@ STYLES.forEach((s) => {
   s.requires?.forEach((r) => add(r.label));
 });
 PRESETS.forEach((p) => add(p.level));
+ANIMALS.forEach((a) => add(a.name));
+FLAVOR_TAGS.forEach((g) => add(g));
+add('Minta {n}', 'Névtelen');
 [...SOURCE_WATERS, ...TARGET_WATERS].forEach((w) => add(w.name, w.note));
 Object.values(EQUIPMENT_DEFAULTS).forEach((e) => add(e.label, e.desc));
 [

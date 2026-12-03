@@ -69,7 +69,10 @@ export const ANIMALS: { emoji: string; name: string }[] = [
 export const MAX_BEERS = ANIMALS.length;
 export const MIN_BEERS = 2;
 
-export const DEFAULT_BEERS = [
+import { getLang, t as tr } from '../i18n';
+
+/** Alaplista nyelvenként: a helyi boltokban kapható, változatos sörök */
+const DEFAULT_BEERS_HU = [
   'Kőbányai Sör',
   'Kronenbourg 1664 Blanc',
   'Arany Ászok',
@@ -86,6 +89,44 @@ export const DEFAULT_BEERS = [
   'Dreher Bak (barna)',
   'Guinness Draught',
 ];
+const DEFAULT_BEERS_EN = [
+  'Heineken',
+  'Stella Artois',
+  'Carlsberg',
+  'Peroni Nastro Azzurro',
+  'Corona Extra',
+  'Pilsner Urquell',
+  'Budweiser Budvar',
+  "Beck's",
+  'Hoegaarden Witbier',
+  'Paulaner Hefe-Weißbier',
+  'BrewDog Punk IPA',
+  'Sierra Nevada Pale Ale',
+  'Brooklyn Lager',
+  'Newcastle Brown Ale',
+  'Guinness Draught',
+];
+const DEFAULT_BEERS_DE = [
+  'Krombacher Pils',
+  'Bitburger Premium Pils',
+  'Warsteiner Premium',
+  "Beck's Pils",
+  'Jever Pilsener',
+  'Radeberger Pilsner',
+  'Veltins Pilsener',
+  'Augustiner Lagerbier Hell',
+  'Rothaus Tannenzäpfle',
+  'Paulaner Hefe-Weißbier',
+  'Erdinger Weißbier',
+  'Franziskaner Hefe-Weissbier Dunkel',
+  'Köstritzer Schwarzbier',
+  'BrewDog Punk IPA',
+  'Guinness Draught',
+];
+export const defaultBeers = () => {
+  const l = getLang();
+  return [...(l === 'en' ? DEFAULT_BEERS_EN : l === 'de' ? DEFAULT_BEERS_DE : DEFAULT_BEERS_HU)];
+};
 
 /** A sorrend az eredménylinkek része (bitmaszk) – csak a végére szabad újat felvenni! */
 export const FLAVOR_TAGS = [
@@ -153,7 +194,13 @@ export interface Result {
 }
 
 export const sampleCount = (t: Tasting) => t.animals.length;
-export const animalOf = (t: Tasting, i: number) => ANIMALS[t.animals[i]] ?? { emoji: '🍺', name: `Minta ${i + 1}` };
+/** Állat a mintához – a név a felület nyelvén (a linkben csak az index utazik) */
+export const animalOf = (t: Tasting, i: number) => {
+  const a = ANIMALS[t.animals[i]];
+  return a ? { emoji: a.emoji, name: tr(a.name) } : { emoji: '🍺', name: tr('Minta {n}', { n: i + 1 }) };
+};
+/** íz-címke a felület nyelvén (tárolva mindig a magyar kulcs) */
+export const tagLabel = (g: string) => tr(g);
 
 // ---------- Mentés ----------
 
@@ -198,14 +245,16 @@ export function loadDraftBeers(): string[] {
   try {
     const raw = localStorage.getItem(BEERS_KEY);
     const arr = raw ? JSON.parse(raw) : null;
-    return Array.isArray(arr) && arr.every((x) => typeof x === 'string') ? arr : [...DEFAULT_BEERS];
+    return Array.isArray(arr) && arr.every((x) => typeof x === 'string') ? arr : defaultBeers();
   } catch {
-    return [...DEFAULT_BEERS];
+    return defaultBeers();
   }
 }
 export function storeDraftBeers(b: string[]) {
   try {
-    localStorage.setItem(BEERS_KEY, JSON.stringify(b));
+    // érintetlen alaplistát nem mentünk – így nyelvváltáskor a másik nyelv alaplistája jön
+    if (JSON.stringify(b) === JSON.stringify(defaultBeers())) localStorage.removeItem(BEERS_KEY);
+    else localStorage.setItem(BEERS_KEY, JSON.stringify(b));
   } catch {
     /* tárhely nem elérhető */
   }
@@ -517,7 +566,7 @@ export function resultFromProgress(name: string, p: Progress, n: number): Result
 export const tagsOf = (mask: number) => FLAVOR_TAGS.filter((_, k) => mask & (1 << k));
 
 export function encodeResult(tastingId: string, r: Result): string {
-  let nm = r.name.trim() || 'Névtelen';
+  let nm = r.name.trim() || tr('Névtelen');
   while (enc.encode(nm).length > 60) nm = nm.slice(0, -1);
   const name = enc.encode(nm);
   const n = r.rank.length;
@@ -549,7 +598,7 @@ export function decodeResult(s: string): { tastingId: string; result: Result } |
     const len = b[8];
     let o = 9;
     if (n < MIN_BEERS || n > MAX_BEERS || b.length !== o + len + n * 5) return null;
-    const name = dec.decode(b.slice(o, o + len)).trim() || 'Névtelen';
+    const name = dec.decode(b.slice(o, o + len)).trim() || tr('Névtelen');
     o += len;
     const rank: number[] = [], score: number[] = [], tags: number[] = [];
     for (let i = 0; i < n; i++) {

@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import qrcode from 'qrcode-generator';
 import '../styles.css';
 import './tasting.css';
-import { t } from '../i18n';
+import { LANGS, brand, getLang, locale, setLang, t, type Lang } from '../i18n';
 import { useTheme } from '../lib/theme';
 import {
-  DEFAULT_BEERS, FLAVOR_TAGS, MAX_BEERS, MIN_BEERS, TIERS,
+  defaultBeers, tagLabel, FLAVOR_TAGS, MAX_BEERS, MIN_BEERS, TIERS,
   animalOf, answer, computeScores, createTasting, decodeTasting, decryptBeers, finishNote, formatCode,
   inviteLink, isDone, loadDraftBeers, loadSaved, newProgress, normCode, opponentOf, questionsLeft, revealLink,
   sampleCount, setNote, storeDraftBeers, storeSaved,
@@ -43,14 +43,14 @@ async function copyText(text: string): Promise<boolean> {
 
 const hasProgress = (s: Saved) => s.progress.cur > 0 || Object.keys(s.progress.notes).length > 0;
 
-const fmtScore = (n: number) => n.toLocaleString('hu-HU', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const fmtDelta = (n: number) => (Math.abs(n) < 0.05 ? '±0,0' : `${n > 0 ? '+' : '−'}${fmtScore(Math.abs(n))}`);
+const fmtScore = (n: number) => n.toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const fmtDelta = (n: number) => (Math.abs(n) < 0.05 ? `±${fmtScore(0)}` : `${n > 0 ? '+' : '−'}${fmtScore(Math.abs(n))}`);
 
 function NoteLine({ note }: { note?: Note }) {
   if (!note || (!note.text.trim() && note.tags.length === 0)) return null;
   return (
     <div className="tz-note">
-      {note.tags.map((g) => <span key={g} className="tz-tag">{g}</span>)}
+      {note.tags.map((g) => <span key={g} className="tz-tag">{tagLabel(g)}</span>)}
       {note.text.trim() && <span className="tz-note-text">„{note.text.trim()}”</span>}
     </div>
   );
@@ -129,7 +129,7 @@ function Setup({ onStart }: { onStart: (title: string, beers: string[]) => Promi
         <div className="card-head tz-list-head">
           <h3>{t('Sörök ({n})', { n: clean.length })}</h3>
           <div className="tz-row">
-            <button className="btn sm" onClick={() => { if (confirm(t('Visszaállítod az alap {n} sörös listát?', { n: DEFAULT_BEERS.length }))) setBeers([...DEFAULT_BEERS]); }}>↺ {t('Alaplista')}</button>
+            <button className="btn sm" onClick={() => { if (confirm(t('Visszaállítod az alap {n} sörös listát?', { n: defaultBeers().length }))) setBeers(defaultBeers()); }}>↺ {t('Alaplista')}</button>
             <button className="btn sm" onClick={() => { if (confirm(t('Kiüríted a listát?'))) setBeers(['', '']); }}>🧹 {t('Ürítés')}</button>
           </div>
         </div>
@@ -334,7 +334,7 @@ function NoteStep({ tz, p, onNext }: { tz: TastingT; p: Progress; onNext: (note:
       </label>
       <div className="chips">
         {FLAVOR_TAGS.map((g) => (
-          <button key={g} className={`chip ${tags.includes(g) ? 'active' : ''}`} aria-pressed={tags.includes(g)} onClick={() => toggle(g)}>{g}</button>
+          <button key={g} className={`chip ${tags.includes(g) ? 'active' : ''}`} aria-pressed={tags.includes(g)} onClick={() => toggle(g)}>{tagLabel(g)}</button>
         ))}
       </div>
       <div className="tz-step-actions">
@@ -639,7 +639,7 @@ function GroupView({ saved, onChange, toast }: { saved: Saved; onChange: (s: Sav
                             {showNames ? <SampleName tz={tz} i={r.idx} /> : <span className="muted">{r.firsts > 0 ? `🥇 × ${r.firsts}` : ''}</span>}
                             <span className="tz-score">{fmtScore(r.avg)}{R > 1 && <small className="muted"> ±{fmtScore(r.sd)}</small>}</span>
                           </div>
-                          {r.topTags.length > 0 && <div className="tz-note">{r.topTags.map((x) => <span key={x.tag} className="tz-tag">{x.tag}{x.n > 1 ? ` ×${x.n}` : ''}</span>)}</div>}
+                          {r.topTags.length > 0 && <div className="tz-note">{r.topTags.map((x) => <span key={x.tag} className="tz-tag">{tagLabel(x.tag)}{x.n > 1 ? ` ×${x.n}` : ''}</span>)}</div>}
                         </div>
                       ))}
                     </div>
@@ -669,7 +669,7 @@ function GroupView({ saved, onChange, toast }: { saved: Saved; onChange: (s: Sav
                       <td className="num-col"><span className={`tz-pill tier-${r.tier}`}>{r.tier}</span> {fmtScore(r.avg)}</td>
                       <td className="num-col">{fmtScore(r.sd)}</td>
                       <td className="num-col">{fmtScore(r.min)}–{fmtScore(r.max)}</td>
-                      <td className="num-col">{r.avgRank.toLocaleString('hu-HU', { maximumFractionDigits: 1 })}</td>
+                      <td className="num-col">{r.avgRank.toLocaleString(locale(), { maximumFractionDigits: 1 })}</td>
                       <td className="num-col">{r.firsts || ''}</td>
                     </tr>
                   ))}
@@ -695,7 +695,7 @@ function GroupView({ saved, onChange, toast }: { saved: Saved; onChange: (s: Sav
                       {all.map((r, k) => {
                         const s = r.score[row.idx];
                         return (
-                          <td key={k} className="num-col" title={tagsOf(r.tags[row.idx]).join(', ')}>
+                          <td key={k} className="num-col" title={tagsOf(r.tags[row.idx]).map(tagLabel).join(', ')}>
                             <span className="tz-heat" style={{ '--h': s / 10 } as React.CSSProperties}>{r.rank[row.idx] === 1 ? '🥇 ' : ''}{fmtScore(s)}</span>
                           </td>
                         );
@@ -731,13 +731,26 @@ export default function Tasting({ path, onHome }: { path: string; onHome: () => 
   const [joinError, setJoinError] = useState(false);
   const [modal, setModal] = useState<null | 'share' | 'key'>(null);
   const [view, setView] = useState<'own' | 'group'>('own');
+  const [lang, setLangState] = useState<Lang>(getLang());
+  const [langMenu, setLangMenu] = useState(false);
+  const changeLang = (l: Lang) => {
+    setLang(l);
+    setLangState(l);
+    setLangMenu(false);
+  };
+  useEffect(() => {
+    if (!langMenu) return;
+    const close = () => setLangMenu(false);
+    window.addEventListener('click', close);
+    return () => window.removeEventListener('click', close);
+  }, [langMenu]);
   const [menu, setMenu] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const handled = useRef('');
 
   useEffect(() => {
-    document.title = `${t('Vakteszt sörkóstoló')} – Sörlabor`;
-  }, []);
+    document.title = `${t('Vakteszt sörkóstoló')} – ${brand().name}`;
+  }, [lang]);
   useEffect(() => storeSaved(saved), [saved]);
   useEffect(() => {
     if (!toast) return;
@@ -846,18 +859,18 @@ export default function Tasting({ path, onHome }: { path: string; onHome: () => 
   const hot = p && !done ? [p.cur, ...(p.phase === 'compare' ? [opponentOf(p)!] : [])] : [];
 
   return (
-    <div className="tz-page">
+    <div className="tz-page" key={lang}>
       <div className="screen-only">
         <header className="topbar tz-top">
           <button className="brand" onClick={onHome} title={t('Vissza a kezdőoldalra')} aria-label={t('Vissza a kezdőoldalra')}>
             <div className="brand-mark">🍻</div>
             <div>
               <h1>{tz ? tz.title : t('Vakteszt sörkóstoló')}</h1>
-              <small>{tz ? (host ? t('Szervező · {n} minta', { n }) : t('Kóstoló · {n} minta', { n })) : t('Sörlabor · vak rangsorolás')}</small>
+              <small>{tz ? (host ? t('Szervező · {n} minta', { n }) : t('Kóstoló · {n} minta', { n })) : `${brand().name} · ${t('vak rangsorolás')}`}</small>
             </div>
           </button>
-          {tz && (
-            <div className="top-actions">
+          <div className="top-actions">
+            {tz && (<>
               {host && <button className="btn recipes-btn" onClick={() => setModal('share')}>🔗 {t('Meghívás')}</button>}
               {host && (
                 <button className={`btn ${view === 'group' ? 'primary' : ''}`} onClick={() => setView(view === 'group' ? 'own' : 'group')}>
@@ -874,8 +887,22 @@ export default function Tasting({ path, onHome }: { path: string; onHome: () => 
                   </div>
                 )}
               </div>
+            </>)}
+            <div className="menu" onClick={(e) => e.stopPropagation()}>
+              <button className="btn lang-btn" onClick={() => setLangMenu(!langMenu)} aria-haspopup="menu" aria-expanded={langMenu} aria-label={t('Nyelv')} title={t('Nyelv')}>
+                🌐 {lang.toUpperCase()}
+              </button>
+              {langMenu && (
+                <div className="menu-pop" role="menu" style={{ minWidth: 170 }}>
+                  {LANGS.map((l) => (
+                    <button key={l.id} role="menuitemradio" aria-checked={lang === l.id} className={lang === l.id ? 'menu-on' : ''} onClick={() => changeLang(l.id)}>
+                      {l.flag} {l.label} {lang === l.id && '✓'}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
-          )}
+          </div>
         </header>
 
         {joinError && (
