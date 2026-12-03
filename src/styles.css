@@ -473,6 +473,18 @@ table.data tfoot td { font-weight: 700; border-bottom: 0; }
 .badge.lvl-profi { background: var(--bad-soft); color: var(--bad); }
 .badge.flavored { background: rgba(214, 64, 96, .13); color: #e5708a; }
 :root[data-theme='light'] .badge.flavored, :root[data-theme='light'] .chip.flavored.active { color: #b02a48; }
+.climate-panel { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+.climate-row { display: flex; gap: 10px 16px; align-items: center; flex-wrap: wrap; }
+.climate-field { display: inline-flex; gap: 6px; align-items: center; }
+.climate-field .input { width: 64px; }
+.climate-field .select { width: auto; }
+.climate-temps { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.climate-temps b { color: var(--text); }
+.climate-swap { color: var(--accent-text); }
+.preset.unsuitable { opacity: .6; }
+.badge.cold { background: rgba(80, 150, 230, .14); color: #6aa8ee; }
+.badge.hot { background: var(--bad-soft); color: var(--bad); }
+:root[data-theme='light'] .badge.cold { color: #2a6bb8; }
 .modal { width: min(1000px, 100%); }
 .recipes-btn { background: linear-gradient(160deg, rgba(242,169,59,.22), rgba(242,169,59,.08)); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
 .recipes-btn:hover { background: var(--accent-soft); }
