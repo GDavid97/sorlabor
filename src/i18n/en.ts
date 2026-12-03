@@ -860,5 +860,7 @@ export const EN: Record<string, string> = {
   'Meleg van: a fermentort tedd vizes kádba, és tekerj rá nedves törölközőt, vagy cserélj benne naponta fagyasztott PET-palackot – így 3-6 °C-kal hűvösebb lesz. Kveik és saison élesztővel viszont épp ez az ideális.': 'It’s warm: stand the fermenter in a tub of water and wrap it in a wet towel, or add a frozen PET bottle daily – that keeps it 3–6 °C cooler. For kveik and saison yeasts, though, this is just right.',
   'Hideg van: ale-hez kell egy fűtőöv vagy akváriumfűtő (vizes kádban) és egy hőfokszabályzó. Fűtés nélkül csak lager élesztő jöhet szóba – a lassú, hideg erjedés épp jót tesz neki.': 'It’s cold: for ales you need a heat belt or an aquarium heater (in a water tub) and a temperature controller. Without heating only lager yeast will do – slow, cold fermentation suits it well.',
   'A pince stabil hőfoka ideális: a lager itt hűtő nélkül is tisztán erjed.': 'A cellar’s steady temperature is ideal: lagers ferment cleanly here even without a fridge.',
+  'Kóstoló': 'Tasting',
+  'Vakteszt sörkóstoló barátokkal, megosztható linkkel': 'Blind beer tasting with friends via a shareable link',
   'Az első 3 nap a legfontosabb: ekkor melegszik a sör a legjobban. Egy hőmérős matrica a fermentoron sokat segít.': 'The first 3 days matter most – that’s when the beer warms up the most. A stick-on thermometer on the fermenter helps a lot.',
 };

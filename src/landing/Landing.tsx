@@ -225,6 +225,7 @@ export function Landing({ go, prefetch }: { go: (e: Entry) => void; prefetch: ()
           <a href="#recipes" onClick={(e) => { e.preventDefault(); document.getElementById('recipes')?.scrollIntoView({ behavior: 'smooth' }); }}>{tx.nav.recipes}</a>
           <a href="#how" onClick={(e) => { e.preventDefault(); document.getElementById('how')?.scrollIntoView({ behavior: 'smooth' }); }}>{tx.nav.how}</a>
           <a href="#colors" onClick={(e) => { e.preventDefault(); document.getElementById('colors')?.scrollIntoView({ behavior: 'smooth' }); }}>{tx.nav.colors}</a>
+          <a href="#/kostolo">🍻 {tx.nav.tasting}</a>
         </nav>
         <div className="l-nav-right">
           <div className="l-lang" role="group" aria-label="Nyelv / Language / Sprache">

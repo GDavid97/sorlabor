@@ -2,7 +2,7 @@ import type { Lang } from '../i18n/lang';
 
 /** A landing oldal szövegei – külön, kis szótár, hogy a landing gyorsan betöltődjön. */
 export interface LandingText {
-  nav: { features: string; recipes: string; how: string; colors: string; open: string; install: string };
+  nav: { features: string; recipes: string; how: string; colors: string; tasting: string; open: string; install: string };
   hero: { eyebrow: string; title1: string; title2: string; sub: string; cta: string; tour: string; recipes: string };
   chips: string[];
   glassLabel: string;
@@ -18,7 +18,7 @@ export interface LandingText {
 }
 
 const HU: LandingText = {
-  nav: { features: 'Funkciók', recipes: 'Receptek', how: 'Hogyan működik', colors: 'Sörszínek', open: 'Főzőpult', install: 'Telepítés' },
+  nav: { features: 'Funkciók', recipes: 'Receptek', how: 'Hogyan működik', colors: 'Sörszínek', tasting: 'Sörkóstoló', open: 'Főzőpult', install: 'Telepítés' },
   hero: {
     eyebrow: 'Otthoni sörfőzés, laborpontossággal',
     title1: 'Főzd meg a',
@@ -83,7 +83,7 @@ const HU: LandingText = {
 };
 
 const EN: LandingText = {
-  nav: { features: 'Features', recipes: 'Recipes', how: 'How it works', colors: 'Beer colours', open: 'Brewhouse', install: 'Install' },
+  nav: { features: 'Features', recipes: 'Recipes', how: 'How it works', colors: 'Beer colours', tasting: 'Blind tasting', open: 'Brewhouse', install: 'Install' },
   hero: {
     eyebrow: 'Home brewing with lab precision',
     title1: 'Brew your',
@@ -148,7 +148,7 @@ const EN: LandingText = {
 };
 
 const DE: LandingText = {
-  nav: { features: 'Funktionen', recipes: 'Rezepte', how: 'So funktioniert’s', colors: 'Bierfarben', open: 'Sudhaus', install: 'Installieren' },
+  nav: { features: 'Funktionen', recipes: 'Rezepte', how: 'So funktioniert’s', colors: 'Bierfarben', tasting: 'Blindverkostung', open: 'Sudhaus', install: 'Installieren' },
   hero: {
     eyebrow: 'Heimbrauen mit Laborpräzision',
     title1: 'Braue dein',

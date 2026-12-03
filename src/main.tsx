@@ -17,6 +17,7 @@ registerServiceWorker();
 const loadApp = () => import('./App');
 const App = lazy(loadApp);
 const Privacy = lazy(() => import('./legal/Privacy'));
+const Tasting = lazy(() => import('./tasting/Tasting'));
 let prefetched = false;
 const prefetchApp = () => {
   if (prefetched) return;
@@ -24,11 +25,12 @@ const prefetchApp = () => {
   void loadApp();
 };
 
-type Route = { page: 'landing' } | { page: 'privacy' } | { page: 'app'; entry: Entry };
+type Route = { page: 'landing' } | { page: 'privacy' } | { page: 'tasting'; path: string } | { page: 'app'; entry: Entry };
 
 function parse(hash: string): Route {
   const h = hash.replace(/^#\/?/, '');
   if (h === 'privacy') return { page: 'privacy' };
+  if (h === 'kostolo' || h.startsWith('kostolo/')) return { page: 'tasting', path: h.slice('kostolo/'.length) };
   if (h === 'app') return { page: 'app', entry: 'app' };
   if (h === 'app/tour') return { page: 'app', entry: 'tour' };
   if (h === 'app/recipes') return { page: 'app', entry: 'recipes' };
@@ -69,6 +71,12 @@ function Root() {
     return (
       <Suspense fallback={<Loading />}>
         <Privacy onBack={() => (history.length > 1 ? history.back() : (location.hash = '#/'))} />
+      </Suspense>
+    );
+  if (route.page === 'tasting')
+    return (
+      <Suspense fallback={<Loading />}>
+        <Tasting path={route.path} onHome={() => (location.hash = '#/')} />
       </Suspense>
     );
   return (

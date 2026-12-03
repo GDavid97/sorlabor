@@ -860,5 +860,7 @@ export const DE: Record<string, string> = {
   'Meleg van: a fermentort tedd vizes kádba, és tekerj rá nedves törölközőt, vagy cserélj benne naponta fagyasztott PET-palackot – így 3-6 °C-kal hűvösebb lesz. Kveik és saison élesztővel viszont épp ez az ideális.': 'Es ist warm: Stell den Gärbehälter in eine Wanne mit Wasser und wickle ein nasses Handtuch darum, oder gib täglich eine gefrorene PET-Flasche hinein – so bleibt er 3–6 °C kühler. Für Kveik- und Saison-Hefen ist es dagegen genau richtig.',
   'Hideg van: ale-hez kell egy fűtőöv vagy akváriumfűtő (vizes kádban) és egy hőfokszabályzó. Fűtés nélkül csak lager élesztő jöhet szóba – a lassú, hideg erjedés épp jót tesz neki.': 'Es ist kalt: Für Ales brauchst du einen Heizgürtel oder einen Aquariumheizer (im Wasserbad) und einen Temperaturregler. Ohne Heizung kommt nur Lagerhefe infrage – die langsame, kalte Gärung tut ihr gut.',
   'A pince stabil hőfoka ideális: a lager itt hűtő nélkül is tisztán erjed.': 'Die stabile Kellertemperatur ist ideal: Lager vergärt hier auch ohne Kühlschrank sauber.',
+  'Kóstoló': 'Verkostung',
+  'Vakteszt sörkóstoló barátokkal, megosztható linkkel': 'Blinde Bierverkostung mit Freunden per teilbarem Link',
   'Az első 3 nap a legfontosabb: ekkor melegszik a sör a legjobban. Egy hőmérős matrica a fermentoron sokat segít.': 'Die ersten 3 Tage sind am wichtigsten – dann erwärmt sich das Bier am stärksten. Ein Klebethermometer am Gärbehälter hilft sehr.',
 };

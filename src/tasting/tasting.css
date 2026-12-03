@@ -1,0 +1,159 @@
+/* ---------- Vakteszt sörkóstoló ---------- */
+.tz-page { max-width: 1180px; margin: 0 auto; padding: 16px 20px 48px; }
+.tz-top { justify-content: space-between; }
+.tz-top .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.tz-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.tz-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.tz-field > span { font-size: 12px; color: var(--text-2); font-weight: 600; }
+.tz-field textarea { resize: vertical; min-height: 56px; }
+.tz-warn { color: var(--bad); font-size: 13px; margin: 8px 0 0; }
+.tz-alert { background: var(--bad-soft); color: var(--text); margin-bottom: 16px; }
+.tz-h3 { font-size: 13px; margin: 16px 0 8px; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* Beállító */
+.tz-setup { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.tz-list-head { margin: 8px 0 4px; }
+.tz-list-head h3 { margin: 0; }
+.tz-beers { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tz-beers li { display: grid; grid-template-columns: 28px minmax(0, 1fr) 30px; gap: 6px; align-items: center; }
+.tz-idx { color: var(--muted); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+.tz-start { margin-top: 18px; display: flex; justify-content: flex-end; }
+.tz-how ol { margin: 0 0 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; color: var(--text-2); }
+
+/* Nevek, jegyzetek */
+.tz-name { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; min-width: 0; }
+.tz-name small { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.tz-name.big { font-family: var(--display); font-size: 24px; gap: 12px; }
+.tz-name.big .tz-emoji { font-size: 40px; }
+.tz-name.big small { font-family: var(--font); font-size: 15px; }
+.tz-emoji { font-size: 20px; line-height: 1; }
+.tz-note { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; font-size: 12px; color: var(--text-2); }
+.tz-note-text { font-style: italic; }
+.tz-tag { display: inline-block; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); font-size: 11px; }
+.tz-tag.base { margin-left: 6px; background: var(--surface-3); color: var(--text-2); }
+.tz-real { font-weight: 700; color: var(--text); }
+.tz-real.big { font-family: var(--display); font-size: 17px; }
+
+/* Kóstolás */
+.tz-progress { height: 4px; background: var(--surface-3); border-radius: 4px; overflow: hidden; margin-bottom: 16px; }
+.tz-progress > div { height: 100%; background: var(--accent); transition: width .3s; }
+.tz-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+.tz-step { display: flex; flex-direction: column; gap: 12px; }
+.tz-step p { margin: 0; }
+.tz-step-kicker { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+.tz-step-actions { display: flex; justify-content: flex-end; }
+.tz-under { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.tz-under.center { justify-content: center; margin-top: 16px; }
+
+.tz-versus { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.tz-vs-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; min-width: 0; }
+.tz-vs-card.now { border-color: var(--accent); background: var(--accent-soft); }
+.tz-vs-card .tz-name.big { font-size: 20px; }
+.tz-vs-card .tz-name.big .tz-emoji { font-size: 32px; }
+.tz-vs { align-self: center; font-family: var(--display); color: var(--muted); font-size: 18px; }
+.card .tz-question { font-family: var(--display); font-size: 19px; font-weight: 600; margin: 4px 0 0; text-transform: none; letter-spacing: 0; color: var(--text); }
+.tz-verdicts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.tz-verdict {
+  border-radius: 12px; border: 1px solid var(--border-strong); background: var(--surface-2); padding: 14px 8px; cursor: pointer;
+  font-weight: 600; min-height: 56px; transition: transform .12s ease, background .12s ease;
+}
+.tz-verdict:hover { transform: translateY(-1px); }
+.tz-verdict:active { transform: translateY(1px); }
+.v-much-better { background: var(--good); border-color: var(--good); color: var(--on-accent); }
+.v-better { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+.v-same { background: var(--surface-3); }
+.v-worse { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+.v-much-worse { background: var(--bad); border-color: var(--bad); color: var(--on-accent); }
+
+.tz-done, .tz-intro { align-items: center; text-align: center; padding: 28px 20px; }
+.tz-done h2, .tz-intro h2 { margin: 0; justify-content: center; }
+.tz-done-icon { font-size: 44px; }
+.tz-reveal-form { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.tz-code-input { width: 180px; text-align: center; font-size: 22px; letter-spacing: 3px; text-transform: uppercase; font-weight: 700; }
+.tz-code-box { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: var(--radius-sm); border: 1px dashed var(--accent); background: var(--accent-soft); }
+.tz-code-box small { color: var(--text-2); font-size: 12px; }
+.tz-code-box strong { font-size: 24px; letter-spacing: 3px; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.tz-code-box.big strong { font-size: 34px; }
+
+/* Élő rangsor */
+.tz-live { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+.tz-rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tz-rank li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 6px; align-items: start; }
+.tz-rank-n { font-weight: 700; color: var(--muted); padding-top: 8px; text-align: right; font-variant-numeric: tabular-nums; }
+.tz-rank-items { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tz-rank li.tie .tz-rank-items { border-left: 2px solid var(--accent); padding-left: 6px; }
+.tz-rank-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 7px 10px; min-width: 0; }
+.tz-rank-item.hot { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.tz-tie-badge { font-size: 11px; color: var(--accent-text); }
+
+/* Modálok */
+.tz-modal { width: min(760px, 100%); }
+.tz-modal-title { margin: 0; }
+.tz-share { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 18px; align-items: start; }
+.tz-share-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tz-share-side p { margin: 0; }
+.tz-qr { width: 100%; height: auto; border-radius: 10px; display: block; }
+.tz-link { font-size: 12px; font-family: ui-monospace, monospace; }
+.tz-table-wrap { overflow-x: auto; }
+.tz-table { width: 100%; border-collapse: collapse; }
+.tz-table th, .tz-table td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.tz-table th { font-size: 12px; color: var(--muted); font-weight: 600; }
+.tz-table .num-col { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tz-table .nowrap { white-space: nowrap; }
+.tz-labels { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.tz-labels.compact { width: 100%; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.tz-label-card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); text-align: center; font-size: 13px; }
+.tz-label-card .tz-emoji { font-size: 28px; }
+
+/* Leleplezés */
+.tz-reveal { display: flex; flex-direction: column; gap: 16px; }
+.tz-tiers { display: flex; flex-direction: column; gap: 6px; }
+.tz-tier { display: grid; grid-template-columns: 56px minmax(0, 1fr); border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border); background: var(--surface-2); }
+.tz-tier-label { display: grid; place-items: center; font-family: var(--display); font-size: 28px; font-weight: 700; color: #1a1007; }
+.tz-tier-cards { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; min-height: 60px; align-items: center; }
+.tz-tier-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; min-width: 180px; flex: 0 1 240px; }
+.tz-tier-meta { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 12px; margin-top: 2px; }
+.tz-tier-meta .tz-emoji { font-size: 15px; }
+.tz-score { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent-text); }
+.tz-pill { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; font-size: 11px; font-weight: 700; color: #1a1007; margin-right: 4px; }
+.tier-S .tz-tier-label, .tz-pill.tier-S { background: #ff7f7f; }
+.tier-A .tz-tier-label, .tz-pill.tier-A { background: #ffbf7f; }
+.tier-B .tz-tier-label, .tz-pill.tier-B { background: #ffdf7f; }
+.tier-C .tz-tier-label, .tz-pill.tier-C { background: #bfff7f; }
+.tier-D .tz-tier-label, .tz-pill.tier-D { background: #7fbfff; }
+
+.tz-toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--surface-3); border: 1px solid var(--border-strong);
+  padding: 10px 16px; border-radius: 10px; z-index: 80; max-width: calc(100vw - 32px); box-shadow: var(--shadow);
+}
+
+/* Mobil */
+@media (max-width: 900px) {
+  .tz-setup, .tz-grid { grid-template-columns: 1fr; }
+  .tz-live { position: static; max-height: none; }
+}
+@media (max-width: 640px) {
+  .tz-page { padding: 12px 16px 40px; }
+  .tz-verdicts { grid-template-columns: 1fr; }
+  .tz-verdict { min-height: 48px; padding: 12px; }
+  .tz-versus { grid-template-columns: 1fr; }
+  .tz-vs { justify-self: center; }
+  .tz-share { grid-template-columns: 1fr; }
+  .tz-qr { max-width: 260px; margin: 0 auto; }
+  .tz-name.big { font-size: 21px; }
+  .tz-tier-card { flex: 1 1 100%; min-width: 0; }
+  .tz-top .top-actions { width: 100%; }
+}
+
+/* Nyomtatás: pohárcímkék */
+@media print {
+  .tz-page { padding: 0; max-width: none; }
+  .tz-print h1 { font-family: var(--display); font-size: 16px; margin: 0 0 10px; }
+  .tz-print-labels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .tz-print-label {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 34mm;
+    border: 1px dashed #999; border-radius: 6px; break-inside: avoid; font-size: 14px;
+  }
+  .tz-print-label .tz-emoji { font-size: 30px; }
+  .tz-print-label strong { font-size: 20px; }
+}

@@ -233,6 +233,7 @@ export default function App({ entry = 'app', onHome }: { entry?: 'app' | 'tour' 
               ▶ {activeForRecipe ? t('Főzés folytatása') : t('Főzőnap')}
             </button>
             <button className="btn primary" onClick={saveToLibrary}>💾 {t('Mentés')}</button>
+            <button className="btn" onClick={() => (location.hash = '#/kostolo')} title={t('Vakteszt sörkóstoló barátokkal, megosztható linkkel')}>🍻 {t('Kóstoló')}</button>
             <button data-tour="library" className="btn recipes-btn" onClick={() => openLibrary()} title={t('{n} beépített recept + a saját receptjeid', { n: PRESETS.length })}>⭐ {t('Receptek')} <span className="count">{PRESETS.length + library.length}</span></button>
             <div className="menu" onClick={(e) => e.stopPropagation()}>
               <button className="btn" onClick={() => setMenu(menu === 'export' ? null : 'export')} aria-haspopup="menu" aria-expanded={menu === 'export'}>⋯ {t('Export')}</button>
